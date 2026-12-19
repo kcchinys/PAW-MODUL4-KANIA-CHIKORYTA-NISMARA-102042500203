@@ -54,6 +54,34 @@ class SubmissionController extends Controller
         return back()->with('success', 'Jawaban tugas Anda berhasil disimpan ke sistem.');
     }
 
+    public function grade(Request $request, Submission $submission): RedirectResponse
+    {
+        $submission->loadMissing('assignment.course');
+
+        if ($submission->assignment->course->dosen_id !== Auth::id()) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'nilai' => ['required', 'integer', 'min:0', 'max:100'],
+            'catatan_dosen' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'nilai.required' => 'Nilai wajib diisi.',
+            'nilai.integer' => 'Nilai harus berupa angka bulat.',
+            'nilai.min' => 'Nilai minimal adalah 0.',
+            'nilai.max' => 'Nilai maksimal adalah 100.',
+            'catatan_dosen.string' => 'Catatan dosen harus berupa teks.',
+            'catatan_dosen.max' => 'Catatan dosen melebihi batas maksimal 2.000 karakter.',
+        ]);
+
+        $submission->update([
+            'nilai' => $validated['nilai'],
+            'catatan_dosen' => $validated['catatan_dosen'] ?? null,
+        ]);
+
+        return back()->with('success', 'Nilai tugas berhasil disimpan.');
+    }
+
        public function exportCsv(Assignment $assignment): StreamedResponse
     {
         // TODO 5b (exportCsv): Cek kepemilikan dosen, lalu gunakan response()->streamDownload() dan fputcsv() untuk mengunduh data nilai mahasiswa.
